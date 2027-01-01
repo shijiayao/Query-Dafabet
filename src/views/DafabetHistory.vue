@@ -40,7 +40,8 @@ const shuangseqiuHistoryObject = computed(() => {
     activeName: activeName.value,
     tableData: databaseComputed.value.shuangseqiu,
     addGroupBall,
-    deleteGroupBall
+    deleteGroupBall,
+    editGroupBall
   }
 })
 const chaojidaletouHistoryObject = computed(() => {
@@ -48,7 +49,8 @@ const chaojidaletouHistoryObject = computed(() => {
     activeName: activeName.value,
     tableData: databaseComputed.value.chaojidaletou,
     addGroupBall,
-    deleteGroupBall
+    deleteGroupBall,
+    editGroupBall
   }
 })
 
@@ -251,7 +253,8 @@ function addGroupBall(params) {
       投注号码红球: params.redBallArray,
       投注号码蓝球: params.blueBallArray,
       倍数: params.multiplying,
-      中奖金额: ''
+      中奖金额: '',
+      兑奖状态: 0
     })
   }
 
@@ -297,6 +300,13 @@ function deleteGroupBall(params) {
         message: '删除失败，请重试！'
       })
     })
+}
+
+function editGroupBall(params) {
+  return dafabetStore.increment({
+    RequestType: 'update',
+    groupBall: params
+  })
 }
 </script>
 

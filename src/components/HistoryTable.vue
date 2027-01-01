@@ -24,6 +24,11 @@ const addBallArray = ref({
   }
 })
 
+const editGroupBallDialogVisible = ref(false)
+const dialogGroupBallObject = ref(null)
+const dialogGroupBallLodingStatusObject = ref({})
+const dialogGroupBallSwitchStatusByID = ref(false)
+
 const addBallObject = computed(() => {
   return addBallArray.value[props.HistoryObject.activeName]
 })
@@ -87,6 +92,52 @@ function deleteGroupBall(row) {
         message: '取消删除'
       })
     })
+}
+
+function editGroupBall(row) {
+  editGroupBallDialogVisible.value = true
+
+  dialogGroupBallObject.value = row
+
+  if (!dialogGroupBallLodingStatusObject.value[row.id]) {
+    dialogGroupBallLodingStatusObject.value[row.id] = false
+  }
+
+  dialogGroupBallSwitchStatusByID.value = dialogGroupBallLodingStatusObject.value[row.id]
+}
+
+function dialogChangeRedeemStatus(groupBallObject) {
+  dialogGroupBallLodingStatusObject.value[groupBallObject.id] = true
+  dialogGroupBallSwitchStatusByID.value = true
+
+  const updatedGroupBallObject = {
+    dafafetName: props.HistoryObject.activeName,
+    id: groupBallObject.id,
+    兑奖状态: groupBallObject.兑奖状态 ? 1 : 0
+  }
+
+  props.HistoryObject.editGroupBall([updatedGroupBallObject])
+    .then(() => {
+      ElMessage({
+        type: 'success',
+        message: `期号为【${groupBallObject.期号}】的兑奖状态已更新`
+      })
+    })
+    .catch((error) => {
+      ElMessage({
+        type: 'error',
+        message: `更新兑奖状态失败: ${error.message}`
+      })
+    })
+    .finally(() => {
+      dialogGroupBallLodingStatusObject.value[groupBallObject.id] = false
+      dialogGroupBallSwitchStatusByID.value = false
+    })
+}
+
+// 确认编辑按钮事件
+function confirmEditGroupBall() {
+  editGroupBallDialogVisible.value = false
 }
 </script>
 
@@ -158,18 +209,89 @@ function deleteGroupBall(row) {
     </el-table-column>
     <el-table-column prop="倍数" label="倍数" align="center" width="100"></el-table-column>
     <el-table-column align="center" prop="中奖金额" label="中奖金额"></el-table-column>
+    <el-table-column align="center" label="兑奖" width="100">
+      <template #default="scope">
+        <el-switch
+          v-if="scope.row.中奖金额 && scope.row.兑奖状态 !== undefined && scope.row.兑奖状态 !== null"
+          v-model="scope.row.兑奖状态"
+          class="ml-2"
+          style="--el-switch-on-color: #13ce66"
+          :active-value="1"
+          :inactive-value="0"
+          disabled
+        ></el-switch>
+      </template>
+    </el-table-column>
     <el-table-column align="center" label="操作" width="160">
       <template #default="scope">
+        <el-button type="primary" size="small" v-on:click="editGroupBall(scope.row)">编辑</el-button>
         <el-button type="danger" size="small" v-on:click="deleteGroupBall(scope.row)">删除</el-button>
       </template>
     </el-table-column>
   </el-table>
+
+  <el-dialog v-model="editGroupBallDialogVisible" align-center>
+    <section class="dialog-container">
+      <section class="param-row">
+        <section class="param-group ml-0">
+          <el-input v-model="dialogGroupBallObject.期号" style="width: 150px" disabled>
+            <template #prepend>期号</template>
+          </el-input>
+        </section>
+        <section class="param-group">
+          <el-input v-model="dialogGroupBallObject.倍数" style="width: 130px">
+            <template #prepend>倍数</template>
+          </el-input>
+        </section>
+      </section>
+      <section class="param-row">
+        <el-input
+          class="red-ball-input"
+          v-model="dialogGroupBallObject.投注号码红球[index]"
+          style="width: 40px"
+          v-for="(item, index) in dialogGroupBallObject.投注号码红球"
+          :key="item"
+          disabled
+        />
+        <el-tag type="info" size="large">+</el-tag>
+        <el-input
+          class="blue-ball-input"
+          v-model="dialogGroupBallObject.投注号码蓝球[index]"
+          style="width: 40px"
+          v-for="(item, index) in dialogGroupBallObject.投注号码蓝球"
+          :key="item"
+          disabled
+        />
+      </section>
+      <section class="param-row">
+        <section class="param-group ml-0" v-if="dialogGroupBallObject.中奖金额">
+          <p class="param-label">兑奖状态</p>
+          <el-switch
+            v-if="dialogGroupBallObject.兑奖状态 !== undefined && dialogGroupBallObject.兑奖状态 !== null"
+            v-model="dialogGroupBallObject.兑奖状态"
+            class="ml-2"
+            style="--el-switch-on-color: #13ce66"
+            :loading="dialogGroupBallSwitchStatusByID"
+            :active-value="1"
+            :inactive-value="0"
+            @change="dialogChangeRedeemStatus(dialogGroupBallObject)"
+          ></el-switch>
+        </section>
+      </section>
+    </section>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="editGroupBallDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmEditGroupBall">确认</el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
 <style scoped lang="scss">
 .input-container {
-  padding-bottom: 10px;
   display: flex;
+  padding-bottom: 10px;
 
   .red-ball-input {
     margin-right: 10px;
@@ -181,6 +303,34 @@ function deleteGroupBall(row) {
 
   .param-group {
     margin-left: 15px;
+  }
+}
+
+.dialog-container {
+  .red-ball-input {
+    margin-right: 10px;
+  }
+
+  .blue-ball-input {
+    margin-left: 10px;
+  }
+
+  .param-group {
+    margin-left: 15px;
+  }
+
+  .param-row {
+    display: flex;
+    margin-bottom: 20px;
+  }
+
+  .param-label {
+    display: inline-flex;
+    margin-right: 10px;
+  }
+
+  .ml-0 {
+    margin-left: 0;
   }
 }
 
